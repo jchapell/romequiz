@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ancient Rome Trivia Challenge — v1.2</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Crete+Round:ital@0;1&family=Inter:wght@400;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/tone@14.9.15/build/Tone.js"></script>
+  <style>
+    :root {
+      --primary-color: #6a1a14;
+      --secondary-color: #f7e0a8;
+      --accent-color: #e6b22c;
+      --text-color: #4b4b4b;
+      --background-color: #f4f4e9;
+    }
+    html, body { height: 100%; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--background-color);
+      color: var(--text-color);
+      transition: all 0.3s ease-in-out;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .container {
+      width: 92vw;
+      max-width: 720px;
+      background-color: white;
+      padding: 2rem;
+      border-radius: 20px;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+      text-align: center;
+      border: 4px solid var(--accent-color);
+    }
+    .title {
+      font-family: 'Crete Round', serif;
+      color: var(--primary-color);
+      font-size: 2.25rem;
+      margin-bottom: 1rem;
+      text-shadow: 2px 2px 0 rgba(0,0,0,0.1);
+      display: flex; align-items: center; justify-content: center; gap: .5rem;
+    }
+    .title-svg { height: 2.25rem; width: 2.25rem; }
+
+    .score-box {
+      font-family: 'Crete Round', serif;
+      color: var(--accent-color);
+      background-color: var(--primary-color);
+      padding: .5rem 1rem;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center; gap: .75rem;
+      margin-bottom: .75rem;
+      font-size: 1.1rem;
+    }
+    .progress-box { font-size: .95rem; margin: .25rem 0 .5rem 0; }
+    .progress-container {
+      width: 100%; height: 20px; background-color: #ccc; border-radius: 10px;
+      margin-bottom: 1rem; overflow: hidden; border: 2px solid var(--accent-color);
+    }
+    .progress-bar { height: 100%; width: 0%; background-color: #e6b22c; transition: width .4s ease; border-radius: 8px; }
+
+    .question-text {
+      font-size: 1.15rem; line-height: 1.6; min-height: 100px; display: flex; align-items: center; gap: 1rem;
+      background-color: var(--secondary-color); padding: 1rem; border-radius: 12px; border: 2px solid var(--accent-color);
+      font-weight: 700; text-align: left; margin-bottom: 1rem;
+    }
+    .question-visual { font-size: 2rem; line-height: 1; }
+
+    .btn-container { display: grid; gap: .75rem; margin-top: .5rem; }
+    @media (min-width: 520px) { .btn-container { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+    .btn {
+      background-color: var(--accent-color); color: var(--primary-color); font-weight: 700;
+      padding: .85rem 1rem; border-radius: 12px; cursor: pointer; transition: transform .18s ease, background-color .18s ease;
+      font-size: 1rem; border: 2px solid var(--primary-color); text-align: center;
+    }
+    .btn:hover { transform: translateY(-3px); background-color: #d1a127; }
+    .btn.correct { background-color: #28a745; color: #fff; pointer-events: none; border-color: #1a6d2c; }
+    .btn.wrong { background-color: #dc3545; color: #fff; pointer-events: none; border-color: #8e1c25; }
+
+    #feedback { margin-top: .5rem; font-size: 1.1rem; font-weight: 800; min-height: 24px; }
+    #answer-explanation { margin-top: .5rem; font-size: .98rem; line-height: 1.45; }
+
+    #incorrect-answers { margin-top: 1.25rem; text-align: left; }
+    #incorrect-answers h2 { font-family: 'Crete Round', serif; font-size: 1.35rem; color: var(--primary-color); margin-bottom: .75rem; }
+    #incorrect-answers .missed-item { background: #fff8e1; padding: .9rem; border-radius: 12px; border: 1px solid var(--accent-color); margin-bottom: .75rem; }
+    #incorrect-answers .missed-item p { font-weight: bold; }
+    #incorrect-answers .missed-item span { font-weight: normal; }
+
+    .primary-btn {
+      background-color: var(--primary-color); color: #fff; padding: .9rem 1.5rem; border-radius: 12px; margin-top: 1rem;
+      cursor: pointer; transition: transform .18s ease; font-size: 1.05rem; font-weight: 800;
+    }
+    .primary-btn:hover { transform: translateY(-3px); }
+
+    .rank-container { display: flex; flex-direction: column; align-items: center; margin-top: .75rem; gap: .5rem; }
+    .rank-title { font-family: 'Crete Round', serif; font-size: 1.6rem; margin-top: .25rem; color: var(--primary-color); }
+    .rank-progress-bar { width: 100%; height: 56px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; position: relative; }
+    .rank-track { position: absolute; left: 0; top: 50%; transform: translateY(-50%); height: 6px; background: var(--secondary-color); width: 100%; border: 2px solid var(--accent-color); border-radius: 8px; }
+    .rank-fill { position: absolute; left: 0; top: 50%; transform: translateY(-50%); height: 6px; background: var(--primary-color); width: 0%; border-radius: 8px; transition: width .4s ease; }
+    .rank-step { display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 1; }
+    .rank-label { font-size: .72rem; font-weight: 800; text-align: center; color: var(--primary-color); white-space: nowrap; }
+    .rank-icon { font-size: 1.35rem; line-height: 1; transition: transform .25s ease; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div id="game-container">
+      <h1 class="title">Ancient Rome Trivia
+        <svg class="title-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="#6A1A14" d="M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM256 48A208 208 0 1 1 256 464A208 208 0 1 1 256 48zm0 240a64 64 0 1 1 0-128 64 64 0 1 1 0 128zM240 144a16 16 0 1 1 32 0 16 16 0 1 1-32 0zm16 128a80 80 0 1 0 0-160 80 80 0 1 0 0 160zM176 112a16 16 0 1 1-32 0 16 16 0 1 1 32 0zm0 160a16 16 0 1 1-32 0 16 16 0 1 1 32 0zm64 64a16 16 0 1 1 0-32 16 16 0 1 1 0 32zm0-224a16 16 0 1 1 0-32 16 16 0 1 1 0 32zm80 160a16 16 0 1 1 32 0 16 16 0 1 1-32 0zm0-160a16 16 0 1 1 32 0 16 16 0 1 1-32 0zm-144 0a16 16 0 1 1 0-32 16 16 0 1 1 0 32zm160 0a16 16 0 1 1 0-32 16 16 0 1 1 0 32zM128 256a16 16 0 1 1 0-32 16 16 0 1 1 0 32zm256 0a16 16 0 1 1 0-32 16 16 0 1 1 0 32zm-64 64a16 16 0 1 1 0-32 16 16 0 1 1 0 32zm0 64a16 16 0 1 1 0-32 16 16 0 1 1 0 32zM256 384a16 16 0 1 1 0-32 16 16 0 1 1 0 32z"/></svg>
+      </h1>
+
+      <div class="score-box">
+        <span>Score: <span id="score">0</span></span>
+        <span class="ml-3">Best: <span id="high-score">0</span></span>
+      </div>
+
+      <div id="progress" class="progress-box" aria-live="polite"></div>
+      <div class="progress-container" aria-hidden="true">
+        <div id="progress-bar" class="progress-bar"></div>
+      </div>
+
+      <div id="question-text" class="question-text">
+        <p>Welcome to the Ancient Rome Trivia Challenge!</p>
+      </div>
+
+      <div id="answer-buttons" class="btn-container">
+        <button class="btn" id="start-btn">Start Game</button>
+      </div>
+
+      <div id="feedback" aria-live="polite"></div>
+      <div id="answer-explanation"></div>
+      <div id="incorrect-answers"></div>
+
+      <div class="flex gap-2 justify-center">
+        <button id="next-btn" class="primary-btn hidden">Next Question</button>
+        <button id="results-btn" class="primary-btn hidden">Show Results</button>
+        <button id="play-again-btn" class="primary-btn hidden">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ----------------------- Audio -----------------------
+    const correctSynth = new Tone.Synth().toDestination();
+    const incorrectSynth = new Tone.MembraneSynth({ envelope: { attack: 0.01, decay: 0.4, sustain: 0.05 } }).toDestination();
+    const clickSynth = new Tone.Synth({ oscillator: { type: 'sine' }, envelope: { attack: 0.005, decay: 0.1, sustain: 0.01 } }).toDestination();
+    const completionSynth = new Tone.PolySynth(Tone.Synth).toDestination();
+    const playCorrectSound = () => { correctSynth.triggerAttackRelease('G5', '8n'); correctSynth.triggerAttackRelease('B5', '8n', '+0.1'); correctSynth.triggerAttackRelease('D6', '8n', '+0.2'); };
+    const playIncorrectSound = () => incorrectSynth.triggerAttackRelease('C2', '8n');
+    const playClickSound = () => clickSynth.triggerAttackRelease('C5', '16n');
+    const playCompletionSound = () => completionSynth.triggerAttackRelease(['C4','E4','G4','B4'], '4n');
+
+    // ----------------------- Data -----------------------
+    const questions = [
+      { question: 'The language spoken and written in Rome was...', visual: '📜', answers: [ { text: 'Greek', correct: false }, { text: 'Latin', correct: true }, { text: 'Italian', correct: false }, { text: 'Roman', correct: false } ], explanation: 'The study guide states that Latin was the spoken and written language of Rome.' },
+      { question: 'According to legend, Rome was founded by...', visual: '👶👶', answers: [ { text: 'Julius Caesar', correct: false }, { text: 'Two patricians', correct: false }, { text: 'Romulus and Remus', correct: true }, { text: 'Hannibal', correct: false } ], explanation: 'The legend says that Romulus and Remus founded Rome. Romulus later killed Remus.' },
+      { question: 'What does A.D. stand for?', visual: '🗓️', answers: [ { text: 'After Death', correct: false }, { text: 'Aulus Domitius', correct: false }, { text: 'Anno Domini', correct: true }, { text: 'Ancient Day', correct: false } ], explanation: "A.D. means 'Anno Domini' in Latin, which translates to 'in the year of our Lord.'" },
+      { question: 'The new form of government in Rome where leaders were elected was a...', visual: '🏛️', answers: [ { text: 'Monarchy', correct: false }, { text: 'Democracy', correct: false }, { text: 'Republic', correct: true }, { text: 'Dictatorship', correct: false } ], explanation: 'The Roman Republic was a new form of government in which leaders were elected.' },
+      { question: 'True or False: The Romans used aqueducts to carry water.', visual: '💧', answers: [ { text: 'True', correct: true }, { text: 'False', correct: false } ], explanation: 'True! Aqueducts are listed as one of the important structures the Romans gave us.' },
+      { question: 'What were gladiators?', visual: '🛡️⚔️', answers: [ { text: 'Chariot Racers', correct: false }, { text: 'Senate members', correct: false }, { text: 'Fighters', correct: true }, { text: 'Builders', correct: false } ], explanation: 'Gladiators were fighters who performed for crowds and often fought to the death.' },
+      { question: 'True or False: Roman men wore tunics and women wore togas.', visual: '👕', answers: [ { text: 'True', correct: false }, { text: 'False', correct: true } ], explanation: 'False! According to the guide, men wore togas and women wore tunics.' },
+      { question: 'Hannibal, a general who fought Rome, was from...', visual: '🐘', answers: [ { text: 'Rome', correct: false }, { text: 'Greece', correct: false }, { text: 'Carthage', correct: true }, { text: 'The Rubicon', correct: false } ], explanation: 'Hannibal was a general from Carthage who fought against Rome in the Punic Wars.' },
+      { question: 'The large stadium where chariot races were held was called the...', visual: '🐎', answers: [ { text: 'Colosseum', correct: false }, { text: 'Circus Maximus', correct: true }, { text: 'Forum', correct: false }, { text: 'Senate', correct: false } ], explanation: 'The Circus Maximus was a large stadium specifically for chariot races.' },
+      { question: "What was a 'forum'?", visual: '🛒', answers: [ { text: 'A military camp', correct: false }, { text: 'A large marketplace', correct: true }, { text: 'A temple for gods', correct: false }, { text: 'A school for boys', correct: false } ], explanation: 'A forum was a marketplace where Romans would gather.' },
+      { question: 'True or False: Mount Vesuvius erupted and destroyed a Roman city called Pompeii.', visual: '🌋', answers: [ { text: 'True', correct: true }, { text: 'False', correct: false } ], explanation: 'True! The volcano Mount Vesuvius erupted and buried the city of Pompeii.' },
+      { question: 'Who was Venus?', visual: '💖', answers: [ { text: 'The queen of the gods', correct: false }, { text: 'The goddess of the sea', correct: false }, { text: 'The goddess of love and beauty', correct: true }, { text: 'The goddess of war', correct: false } ], explanation: 'Venus was the Roman goddess of love and beauty.' },
+      { question: 'Which Roman God was the god of the sea?', visual: '🌊', answers: [ { text: 'Mars', correct: false }, { text: 'Neptune', correct: true }, { text: 'Jupiter', correct: false }, { text: 'Pluto', correct: false } ], explanation: 'Neptune was the Roman god of the sea.' },
+      { question: 'Which Roman God was the god of war?', visual: '🛡️', answers: [ { text: 'Mars', correct: true }, { text: 'Neptune', correct: false }, { text: 'Jupiter', correct: false }, { text: 'Pluto', correct: false } ], explanation: 'Mars was the Roman god of war.' },
+      { question: 'Which Roman God was the king of the gods?', visual: '⚡', answers: [ { text: 'Mars', correct: false }, { text: 'Neptune', correct: false }, { text: 'Pluto', correct: false }, { text: 'Jupiter', correct: true } ], explanation: 'Jupiter was the king of the gods and the god of lightning and thunder.' },
+      { question: "The Roman numeral 'V' represents which number?", visual: '️⃣', answers: [ { text: '1', correct: false }, { text: '5', correct: true }, { text: '10', correct: false }, { text: '4', correct: false } ], explanation: 'The Roman numeral V represents the number 5.' },
+      { question: "The Roman numeral 'IX' represents which number?", visual: '️⃣', answers: [ { text: '8', correct: false }, { text: '9', correct: true }, { text: '10', correct: false }, { text: '11', correct: false } ], explanation: "The Roman numeral IX represents the number 9. It's like 10 (X) minus 1 (I)." },
+      { question: 'According to the study guide, why was Julius Caesar stabbed to death?', visual: '🗡️', answers: [ { text: 'He tried to end the Republic', correct: false }, { text: 'He lost a major battle', correct: false }, { text: 'Other leaders were jealous of him', correct: true }, { text: 'He was a member of the plebeians', correct: false } ], explanation: 'The study guide states that other leaders were jealous of the very popular Julius Caesar.' },
+      { question: 'The Colosseum was a stadium where Romans watched...', visual: '🏟️', answers: [ { text: 'Plebeians work in shops', correct: false }, { text: 'Chariot races', correct: false }, { text: 'Gladiator fights', correct: true }, { text: 'The Senate pass laws', correct: false } ], explanation: 'The Colosseum was a large stadium used for gladiator fights and other events.' },
+      { question: 'The Punic Wars were a series of three wars between Rome and...', visual: '⚔️', answers: [ { text: 'The Plebeians', correct: false }, { text: 'Greece', correct: false }, { text: 'Carthage', correct: true }, { text: 'The Patricians', correct: false } ], explanation: 'The Punic Wars were three wars fought between Rome and Carthage.' },
+      { question: 'Who were the patricians?', visual: '👑', answers: [ { text: 'The working, lower class', correct: false }, { text: 'The upper class and land owners', correct: true }, { text: 'Foreign generals like Hannibal', correct: false }, { text: 'Gladiators who fought in the Colosseum', correct: false } ], explanation: 'Patricians were the upper class, land owners, and senate members in Rome.' },
+      { question: 'Who were the plebeians?', visual: '🧑‍🌾', answers: [ { text: 'The working, lower class', correct: true }, { text: 'The ruling body of Rome', correct: false }, { text: 'Roman gods and goddesses', correct: false }, { text: 'The founders of Rome', correct: false } ], explanation: 'Plebeians were the working, lower class who lived a simple life in fields and shops.' },
+      { question: "What famous quote is attributed to Julius Caesar?", visual: '🗣️', answers: [ { text: 'To be, or not to be', correct: false }, { text: 'I came, I saw, I conquered', correct: true }, { text: 'The die is cast', correct: false }, { text: 'Give me liberty, or give me death', correct: false } ], explanation: "Julius Caesar's famous quote is 'I came, I saw, I conquered.'" },
+      { question: 'What did Hannibal famously use to cross the Alps to attack Rome?', visual: '🐘', answers: [ { text: 'Horses', correct: false }, { text: 'Boats', correct: false }, { text: 'Elephants', correct: true }, { text: 'Chariots', correct: false } ], explanation: 'Hannibal used elephants in his attempt to cross the Alps and conquer Rome.' },
+      { question: 'What was the ruling body made up of Patricians?', visual: '🏛️', answers: [ { text: 'Congress', correct: false }, { text: 'Council', correct: false }, { text: 'Senate', correct: true }, { text: 'House of Representatives', correct: false } ], explanation: 'The Senate was the ruling body made up of Patricians.' },
+      { question: 'At what age did patrician girls typically stop going to school?', visual: '👩‍🏫', answers: [ { text: '10', correct: false }, { text: '12', correct: true }, { text: '15', correct: false }, { text: 'They did not go to school', correct: false } ], explanation: 'The study guide notes that patrician girls stopped going to school by age 12.' },
+      { question: 'Which Roman god was also known as the god of the underworld?', visual: '💀', answers: [ { text: 'Jupiter', correct: false }, { text: 'Mars', correct: false }, { text: 'Pluto', correct: true }, { text: 'Neptune', correct: false } ], explanation: 'Pluto was the Roman god of the underworld.' },
+      { question: 'True or False: The Romans gave us the calendar we use today.', visual: '📅', answers: [ { text: 'True', correct: true }, { text: 'False', correct: false } ], explanation: 'True! The guide says Caesar changed the Greek calendar to what we use today.' },   ,
+  {
+    question: 'Who was the Carthage general during the Punic Wars?',
+    visual: '⚔️',
+    answers: [
+      { text: 'Hannibal', correct: true },
+      { text: 'Julius Caesar', correct: false },
+      { text: 'Romulus', correct: false },
+      { text: 'Augustus', correct: false }
+    ],
+    explanation: 'Hannibal was the famous Carthage general who led elephants across the Alps to fight Rome.'
+  },
+  {
+    question: 'What big animal did Hannibal use in the Punic War?',
+    visual: '🐘',
+    answers: [
+      { text: 'Elephants', correct: true },
+      { text: 'Horses', correct: false },
+      { text: 'Camels', correct: false },
+      { text: 'Lions', correct: false }
+    ],
+    explanation: 'Hannibal famously used elephants when he crossed the Alps to attack Rome.'
+  },
+  {
+    question: 'What does B.C. mean?',
+    visual: '🗓️',
+    answers: [
+      { text: 'Before Christ', correct: true },
+      { text: 'Before Civilization', correct: false },
+      { text: 'Before Centuries', correct: false },
+      { text: 'Before Caesar', correct: false }
+    ],
+    explanation: "B.C. stands for 'Before Christ.'"
+  },
+  {
+    question: 'Who was stabbed to death on the Senate floor?',
+    visual: '🗡️',
+    answers: [
+      { text: 'Julius Caesar', correct: true },
+      { text: 'Romulus', correct: false },
+      { text: 'Augustus', correct: false },
+      { text: 'Hannibal', correct: false }
+    ],
+    explanation: 'Julius Caesar was stabbed to death by senators on the Senate floor in 44 B.C.'
+  },
+  {
+    question: 'In Rome, who did all of the hard work and manual labor?',
+    visual: '⚒️',
+    answers: [
+      { text: 'Slaves', correct: true },
+      { text: 'Patricians', correct: false },
+      { text: 'Plebeians', correct: false },
+      { text: 'Senators', correct: false }
+    ],
+    explanation: 'Slaves did most of the hard work and manual labor in Rome.'
+  },
+  {
+    question: 'Julius Caesar crossed this river, starting a civil war...',
+    visual: '🌊',
+    answers: [
+      { text: 'Rubicon', correct: true },
+      { text: 'Tiber', correct: false },
+      { text: 'Nile', correct: false },
+      { text: 'Danube', correct: false }
+    ],
+    explanation: 'Caesar crossed the Rubicon River in 49 B.C., beginning a Roman civil war.'
+  },
+  {
+    question: 'True or False: The Circus Maximus was the Roman marketplace.',
+    visual: '🏟️',
+    answers: [
+      { text: 'True', correct: false },
+      { text: 'False', correct: true }
+    ],
+    explanation: 'False. The Circus Maximus was a stadium for chariot races, not a marketplace.'
+  },
+  {
+    question: 'True or False: Hannibal said, “I came, I saw, I conquered.”',
+    visual: '🗣️',
+    answers: [
+      { text: 'True', correct: false },
+      { text: 'False', correct: true }
+    ],
+    explanation: 'False. Julius Caesar said this famous quote, not Hannibal.'
+  },
+  {
+    question: 'True or False: The Romans used the same number system we use today.',
+    visual: '🔢',
+    answers: [
+      { text: 'True', correct: false },
+      { text: 'False', correct: true }
+    ],
+    explanation: 'False. The Romans used Roman numerals, not the modern Arabic numeral system.'
+  },
+  {
+    question: 'True or False: There were 4 Punic Wars.',
+    visual: '⚔️',
+    answers: [
+      { text: 'True', correct: false },
+      { text: 'False', correct: true }
+    ],
+    explanation: 'False. There were three Punic Wars, not four.'
+  }
+
+
+    ];
+
+    const QUIZ_LENGTH = 15;
+
+    // ----------------------- State -----------------------
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let incorrectlyAnsweredQuestions = [];
+    let shuffledQuestions = [];
+
+    // ----------------------- Elements -----------------------
+    const questionTextElement = document.getElementById('question-text');
+    const answerButtonsElement = document.getElementById('answer-buttons');
+    const nextButton = document.getElementById('next-btn');
+    const resultsButton = document.getElementById('results-btn');
+    const playAgainButton = document.getElementById('play-again-btn');
+    const startButton = document.getElementById('start-btn');
+    const scoreElement = document.getElementById('score');
+    const highScoreElement = document.getElementById('high-score');
+    const progressElement = document.getElementById('progress');
+    const feedbackElement = document.getElementById('feedback');
+    const explanationElement = document.getElementById('answer-explanation');
+    const incorrectAnswersElement = document.getElementById('incorrect-answers');
+    const progressBar = document.getElementById('progress-bar');
+
+    // ----------------------- Helpers -----------------------
+    function shuffleArray(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+    }
+    function shuffleAnswers(q) {
+      const copy = { ...q, answers: [...q.answers] };
+      shuffleArray(copy.answers);
+      return copy;
+    }
+
+    function updateProgressBar(forceFull = false) {
+      const progress = forceFull ? 100 : (currentQuestionIndex / QUIZ_LENGTH) * 100;
+      progressBar.style.width = `${progress}%`;
+    }
+
+    function setHighScoreIfNeeded() {
+      const prev = Number(localStorage.getItem('rome_high_score') || '0');
+      if (score > prev) {
+        localStorage.setItem('rome_high_score', String(score));
+      }
+      highScoreElement.textContent = localStorage.getItem('rome_high_score') || '0';
+    }
+
+    function keyHandler(e) {
+      // 1-4 to pick answers quickly
+      if (!answerButtonsElement) return;
+      const idx = ['1','2','3','4'].indexOf(e.key);
+      if (idx >= 0) {
+        const btn = answerButtonsElement.querySelectorAll('button.btn')[idx];
+        if (btn && !btn.disabled) btn.click();
+      }
+      if (e.key === 'Enter') {
+        if (!nextButton.classList.contains('hidden')) nextButton.click();
+        else if (!resultsButton.classList.contains('hidden')) resultsButton.click();
+        else if (!startButton.classList.contains('hidden')) startButton.click();
+      }
+    }
+
+    // ----------------------- Game Flow -----------------------
+    function handleStartGame() {
+      Tone.start();
+      playClickSound();
+      startGame();
+    }
+    function handleNextQuestion() {
+      playClickSound();
+      currentQuestionIndex++;
+      updateProgressBar();
+      showQuestion();
+    }
+    function handleShowResults() {
+      playClickSound();
+      showResult();
+    }
+
+    startButton.addEventListener('click', handleStartGame);
+    nextButton.addEventListener('click', handleNextQuestion);
+    resultsButton.addEventListener('click', handleShowResults);
+    playAgainButton.addEventListener('click', handleStartGame);
+    window.addEventListener('keydown', keyHandler);
+
+    function startGame() {
+      currentQuestionIndex = 0;
+      score = 0;
+      incorrectlyAnsweredQuestions = [];
+      scoreElement.textContent = score;
+      highScoreElement.textContent = localStorage.getItem('rome_high_score') || '0';
+
+      shuffledQuestions = questions.slice();
+      shuffleArray(shuffledQuestions);
+      shuffledQuestions = shuffledQuestions.slice(0, QUIZ_LENGTH).map(shuffleAnswers);
+
+      startButton.classList.add('hidden');
+      nextButton.classList.add('hidden');
+      resultsButton.classList.add('hidden');
+      playAgainButton.classList.add('hidden');
+      incorrectAnswersElement.innerHTML = '';
+
+      updateProgressBar();
+      showQuestion();
+    }
+
+    function showQuestion() {
+      resetState();
+      const currentQuestion = shuffledQuestions[currentQuestionIndex];
+      progressElement.textContent = `Question ${currentQuestionIndex + 1} of ${shuffledQuestions.length}`;
+
+      questionTextElement.innerHTML = `
+        ${currentQuestion.visual ? `<span class="question-visual">${currentQuestion.visual}</span>` : ''}
+        <p class="flex-grow">${currentQuestion.question}</p>
+      `;
+
+      currentQuestion.answers.forEach((answer) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = answer.text;
+        button.className = 'btn';
+        button.setAttribute('aria-label', answer.text);
+        if (answer.correct) button.dataset.correct = 'true';
+        button.addEventListener('click', playClickSound, { once: true });
+        button.addEventListener('click', selectAnswer);
+        answerButtonsElement.appendChild(button);
+      });
+    }
+
+    function resetState() {
+      nextButton.classList.add('hidden');
+      resultsButton.classList.add('hidden');
+      playAgainButton.classList.add('hidden');
+      feedbackElement.textContent = '';
+      explanationElement.textContent = '';
+      while (answerButtonsElement.firstChild) answerButtonsElement.removeChild(answerButtonsElement.firstChild);
+    }
+
+    function selectAnswer(e) {
+      const selectedBtn = e.target;
+      const isCorrect = selectedBtn.dataset.correct === 'true';
+      const currentQuestion = shuffledQuestions[currentQuestionIndex];
+
+      if (isCorrect) {
+        selectedBtn.classList.add('correct');
+        score++;
+        scoreElement.textContent = score;
+        feedbackElement.textContent = '🌟 Correct! Great job!';
+        playCorrectSound();
+      } else {
+        selectedBtn.classList.add('wrong');
+        feedbackElement.textContent = "😟 Oops! That's not right.";
+        playIncorrectSound();
+        incorrectlyAnsweredQuestions.push(currentQuestion);
+      }
+
+      explanationElement.textContent = currentQuestion.explanation;
+
+      // Show correct answer & disable others
+      Array.from(answerButtonsElement.children).forEach((button) => {
+        if (button.dataset.correct === 'true') button.classList.add('correct');
+        button.disabled = true;
+      });
+
+      if (currentQuestionIndex < shuffledQuestions.length - 1) {
+        nextButton.classList.remove('hidden');
+      } else {
+        resultsButton.classList.remove('hidden');
+      }
+    }
+
+    function getRank(score, total) {
+      const p = (score / total) * 100;
+      if (p === 100) return 'Mighty Emperor!';
+      if (p >= 80) return 'Brave Centurion!';
+      if (p >= 60) return 'Valiant Legionary!';
+      if (p >= 40) return 'Diligent Citizen!';
+      return 'Humble Plebeian!';
+    }
+    function rankIndex(rank) {
+      return ['Humble Plebeian!','Diligent Citizen!','Valiant Legionary!','Brave Centurion!','Mighty Emperor!'].indexOf(rank);
+    }
+    function rankIcon(rank) {
+      switch (rank) {
+        case 'Mighty Emperor!': return '👑';
+        case 'Brave Centurion!': return '🛡️⚔️';
+        case 'Valiant Legionary!': return '🪖';
+        case 'Diligent Citizen!': return '🧑‍🌾';
+        default: return '👤';
+      }
+    }
+
+    function showResult() {
+      resetState();
+      playCompletionSound();
+      updateProgressBar(true); // force full bar at the end
+      progressElement.textContent = '';
+      questionTextElement.textContent = '🎉 Game Over!';
+
+      setHighScoreIfNeeded();
+
+      const finalRank = getRank(score, shuffledQuestions.length);
+      const ranks = ['Humble Plebeian!','Diligent Citizen!','Valiant Legionary!','Brave Centurion!','Mighty Emperor!'];
+      const activeIdx = rankIndex(finalRank);
+      const fillPct = ((activeIdx) / (ranks.length - 1)) * 100; // 0..100
+
+      const rankBarHTML = `
+        <div class="rank-progress-bar">
+          <div class="rank-track"></div>
+          <div class="rank-fill" style="width:${fillPct}%"></div>
+          ${ranks.map((r, i) => `
+            <div class="rank-step">
+              <span class="rank-icon ${i===activeIdx ? 'scale-125' : ''}">${rankIcon(r)}</span>
+              <span class="rank-label ${i===activeIdx ? 'font-bold' : ''}">${r}</span>
+            </div>
+          `).join('')}
+        </div>`;
+
+      answerButtonsElement.innerHTML = `
+        <p id="final-score" class="font-extrabold text-[1.25rem] text-[var(--primary-color)]">You scored ${score} out of ${shuffledQuestions.length}!</p>
+        <div class="rank-container">
+          <p class="rank-title">Your Rank: ${finalRank}</p>
+          ${rankBarHTML}
+        </div>
+      `;
+
+      if (incorrectlyAnsweredQuestions.length > 0) {
+        feedbackElement.textContent = 'Here are the questions you missed:';
+        const listHTML = incorrectlyAnsweredQuestions.map((q) => {
+          const ca = q.answers.find((a) => a.correct).text;
+          return `
+            <div class="missed-item">
+              <p>Question: <span>${q.question}</span></p>
+              <p>Correct Answer: <span>${ca}</span></p>
+              <p>Explanation: <span>${q.explanation}</span></p>
+            </div>`;
+        }).join('');
+        incorrectAnswersElement.innerHTML = `<h2>Questions to Review</h2>${listHTML}`;
+      } else {
+        feedbackElement.textContent = 'You got every question right! You are a Roman History Pro!';
+      }
+
+      playAgainButton.classList.remove('hidden');
+    }
+  </script>
+</body>
+</html>
